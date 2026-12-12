@@ -1,0 +1,119 @@
+homeassistant:
+  name: Seguranca Residencial Convergente
+  unit_system: metric
+  currency: BRL
+  time_zone: America/Sao_Paulo
+
+default_config:
+
+lovelace:
+  mode: yaml
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+
+# ==============================================================================
+# SENSORES AMBIENTAIS VIA MQTT (TEMPERATURA, UMIDADE E PRESSAO ATMOSFERICA)
+# ==============================================================================
+mqtt:
+  sensor:
+    - name: "Temperatura Residencia"
+      unique_id: sensor_temperatura_residencia
+      state_topic: "seguranca/ambiente/temperatura"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      icon: mdi:thermometer
+
+    - name: "Umidade Relativa"
+      unique_id: sensor_umidade_relativa
+      state_topic: "seguranca/ambiente/umidade"
+      unit_of_measurement: "%"
+      device_class: humidity
+      state_class: measurement
+      icon: mdi:water-percent
+
+    - name: "Pressao Atmosferica"
+      unique_id: sensor_pressao_atmosferica
+      state_topic: "seguranca/ambiente/pressao"
+      unit_of_measurement: "hPa"
+      device_class: atmospheric_pressure
+      state_class: measurement
+      icon: mdi:gauge
+
+# ==============================================================================
+# ENTIDADES DE CONTROLE DE ESTADO (MAQUINA DE ESTADOS NIVEIS 0 A 3)
+# ==============================================================================
+input_select:
+  nivel_ameaca:
+    name: Nivel de Ameaca Atual
+    options:
+      - "Nivel 0 - Normal (Verde)"
+      - "Nivel 1 - Atencao (Amarelo)"
+      - "Nivel 2 - Alerta (Laranja)"
+      - "Nivel 3 - Ameaca (Vermelho)"
+    initial: "Nivel 0 - Normal (Verde)"
+    icon: mdi:shield-alert
+
+# ==============================================================================
+# ATUADORES DE PREVENCAO E DISSUASAO (SIMULADOS NOS DASHBOARDS)
+# ==============================================================================
+input_boolean:
+  modo_ausente:
+    name: Modo Ausente (Prevencao Ativa)
+    initial: true
+    icon: mdi:home-export-outline
+
+  iluminacao_externa:
+    name: Iluminacao Externa (Refletores)
+    initial: false
+    icon: mdi:floodlight
+
+  sirene_inteligente:
+    name: Sirene Inteligente
+    initial: false
+    icon: mdi:alarm-light
+
+  fechaduras_trancadas:
+    name: Fechaduras Trancadas
+    initial: true
+    icon: mdi:door-closed-lock
+
+  aviso_visual_armado:
+    name: Aviso Visual (Sistema Ativo)
+    initial: true
+    icon: mdi:led-on
+
+  simulacao_presenca_luzes:
+    name: Simulacao de Presenca (Luzes)
+    initial: false
+    icon: mdi:lightbulb-group
+
+  gravacao_preventiva:
+    name: Gravacao de Evidencias (NVR)
+    initial: false
+    icon: mdi:record-rec
+
+# ==============================================================================
+# REGISTRO DE OCORRENCIAS E TELEMETRIA DE RESPOSTA
+# ==============================================================================
+input_text:
+  ultimo_local:
+    name: Local da Ocorrencia
+    initial: "Perimetro Seguro - Sem Ocorrencias"
+    icon: mdi:map-marker-alert
+
+  ultimo_horario:
+    name: Data e Horario do Registro
+    initial: "Aguardando eventos"
+    icon: mdi:clock-alert
+
+  status_chamada_asterisk:
+    name: Status VoIP / SIP / TTS / URA
+    initial: "Pronto - Ramais 1001 e 1002 Registrados"
+    icon: mdi:phone-voip
+
+  ultima_resposta_ura:
+    name: Ultima Acao do Proprietario (URA DTMF)
+    initial: "Nenhuma intervencao recente"
+    icon: mdi:dialpad

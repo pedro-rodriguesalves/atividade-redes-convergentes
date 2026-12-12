@@ -1,0 +1,181 @@
+# ==============================================================================
+# SCRIPTS DE SIMULACAO DOS NIVEIS DE AMEACA E TELEMETRIA AMBIENTAL
+# ==============================================================================
+
+simular_nivel_0_normal:
+  alias: "1. Resetar para Nivel 0 - Normal (Verde)"
+  icon: mdi:shield-check
+  sequence:
+    - service: input_select.select_option
+      target:
+        entity_id: input_select.nivel_ameaca
+      data:
+        option: "Nivel 0 - Normal (Verde)"
+    - service: input_boolean.turn_off
+      target:
+        entity_id:
+          - input_boolean.iluminacao_externa
+          - input_boolean.sirene_inteligente
+          - input_boolean.gravacao_preventiva
+    - service: input_boolean.turn_on
+      target:
+        entity_id:
+          - input_boolean.fechaduras_trancadas
+          - input_boolean.aviso_visual_armado
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_local
+      data:
+        value: "Terreno 360m2 - Perimetro Normalizado"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_horario
+      data:
+        value: "{{ now().strftime('%d/%m/%Y %H:%M:%S') }}"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.status_chamada_asterisk
+      data:
+        value: "Standby - Monitoramento Ativo"
+    - service: mqtt.publish
+      data:
+        topic: "seguranca/alerta"
+        payload: '{"nivel": 0, "local": "Perimetro Geral", "descricao": "Sistema normalizado"}'
+
+simular_falso_positivo_gato:
+  alias: "2. Simular Movimento Ambiental (Gato / Arvore Frutifera)"
+  icon: mdi:cat
+  sequence:
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_local
+      data:
+        value: "Fundos (Arvore Frutifera) - Gato/Galhos Filtrados (Ignorado)"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_horario
+      data:
+        value: "{{ now().strftime('%d/%m/%Y %H:%M:%S') }}"
+    - service: mqtt.publish
+      data:
+        topic: "seguranca/telemetria"
+        payload: '{"evento": "movimento_nao_humano", "nivel_mantido": 0}'
+
+simular_nivel_1_atencao:
+  alias: "3. Simular Nivel 1 - Atencao (Amarelo)"
+  icon: mdi:eye-outline
+  sequence:
+    - service: input_select.select_option
+      target:
+        entity_id: input_select.nivel_ameaca
+      data:
+        option: "Nivel 1 - Atencao (Amarelo)"
+    - service: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.gravacao_preventiva
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_local
+      data:
+        value: "Frente do Terreno (Arvore Central) - Pessoa Observada"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_horario
+      data:
+        value: "{{ now().strftime('%d/%m/%Y %H:%M:%S') }}"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.status_chamada_asterisk
+      data:
+        value: "Nivel 1: Gravacao preventiva iniciada (sem alarme sonoro)"
+    - service: mqtt.publish
+      data:
+        topic: "seguranca/alerta"
+        payload: '{"nivel": 1, "local": "Frente do Terreno - Arvore Central", "descricao": "Atividade observada na calcada"}'
+
+simular_nivel_2_alerta:
+  alias: "4. Simular Nivel 2 - Alerta (Laranja)"
+  icon: mdi:alert
+  sequence:
+    - service: input_select.select_option
+      target:
+        entity_id: input_select.nivel_ameaca
+      data:        option: "Nivel 2 - Alerta (Laranja)"
+    - service: input_boolean.turn_on
+      target:
+        entity_id:
+          - input_boolean.iluminacao_externa
+          - input_boolean.gravacao_preventiva
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_local
+      data:
+        value: "Fundos Esquerda (Arvore Frutifera) - Invasao Perimetral"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_horario
+      data:
+        value: "{{ now().strftime('%d/%m/%Y %H:%M:%S') }}"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.status_chamada_asterisk
+      data:
+        value: "TTS Alto-Falante (1002) acionado + Chamada Asterisk preparada"
+    - service: mqtt.publish
+      data:
+        topic: "seguranca/alerta"
+        payload: '{"nivel": 2, "local": "Fundos Esquerda perto da Arvore Frutifera", "descricao": "Possivel tentativa de invasao no quintal"}'
+
+simular_nivel_3_ameaca:
+  alias: "5. Simular Nivel 3 - Ameaca Confirmada (Vermelho)"
+  icon: mdi:alarm-light
+  sequence:
+    - service: input_select.select_option
+      target:
+        entity_id: input_select.nivel_ameaca
+      data:
+        option: "Nivel 3 - Ameaca (Vermelho)"
+    - service: input_boolean.turn_on
+      target:
+        entity_id:
+          - input_boolean.iluminacao_externa
+          - input_boolean.sirene_inteligente
+          - input_boolean.fechaduras_trancadas
+          - input_boolean.gravacao_preventiva
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_local
+      data:
+        value: "Residencia Central - Porta dos Fundos Violada"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ultimo_horario
+      data:
+        value: "{{ now().strftime('%d/%m/%Y %H:%M:%S') }}"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.status_chamada_asterisk
+      data:
+        value: "DISSUASAO MAXIMA: Alto-Falante (1002) + Ligacao URA Proprietario (1001)"
+    - service: mqtt.publish
+      data:
+        topic: "seguranca/alerta"
+        payload: '{"nivel": 3, "local": "Porta dos Fundos da Residencia Central", "descricao": "Invasao confirmada na residencia"}'
+
+simular_clima_normal:
+  alias: "6. Ambiente: Clima Normal (26.5 C / 68% / 1013 hPa)"
+  icon: mdi:weather-partly-cloudy
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "seguranca/ambiente/comando"
+        payload: "normal"
+
+simular_onda_calor:
+  alias: "7. Ambiente: Simular Pico Termico (47.5 C / 30% / 1006 hPa)"
+  icon: mdi:fire-alert
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "seguranca/ambiente/comando"
+        payload: "calor"

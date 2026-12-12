@@ -1,0 +1,126 @@
+services:
+  # 1. Broker IoT MQTT com Autenticacao
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/config/pwfile:/mosquitto/config/pwfile:ro
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    networks:
+      rede_convergente:
+        ipv4_address: 172.28.0.10
+
+  # 2. Cerebro de Automacao, Maquina de Estados (Niveis 0-3) e 3 Dashboards Visuais
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    ports:
+      - "8123:8123"
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ./homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      rede_convergente:
+        ipv4_address: 172.28.0.20
+
+  # 3. Central VoIP / PABX IP Asterisk (PJSIP, Call Files e URA DTMF)
+  asterisk:
+    build:
+      context: ./asterisk
+      dockerfile: Dockerfile
+    container_name: asterisk
+    restart: unless-stopped
+    ports:
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+      - "10000-10020:10000-10020/udp"
+    volumes:
+      - ./asterisk/config/modules.conf:/etc/asterisk/modules.conf:ro
+      - ./asterisk/config/pjsip.conf:/etc/asterisk/pjsip.conf:ro
+      - ./asterisk/config/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./shared/sounds:/var/lib/asterisk/sounds/custom
+      - ./shared/outgoing:/var/spool/asterisk/outgoing
+      - ./shared/ura_eventos:/shared/ura_eventos
+    networks:
+      rede_convergente:
+        ipv4_address: 172.28.0.30
+
+  # 4. Ponte Dinamica MQTT <-> TTS (PT-BR) <-> Asterisk + Simulador Ambiental
+  tts-bridge:
+    build:
+      context: ./tts-bridge
+      dockerfile: Dockerfile
+    container_name: tts-bridge
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+      - asterisk
+    environment:
+      - MQTT_HOST=mosquitto
+      - MQTT_PORT=1883
+      - MQTT_USER=${MQTT_USER}
+      - MQTT_PASS=${MQTT_PASS}
+    volumes:
+      - ./shared/sounds:/var/lib/asterisk/sounds/custom
+      - ./shared/outgoing:/var/spool/asterisk/outgoing
+      - ./shared/ura_eventos:/shared/ura_eventos
+    networks:
+      rede_convergente:
+        ipv4_address: 172.28.0.40
+
+  # 5. Container do Usuario Ficticio (Proprietario Joao Silva - Ramal 1001)
+  usuario-sip:
+    build:
+      context: ./usuario-sip
+      dockerfile: Dockerfile
+    container_name: usuario-sip
+    restart: unless-stopped
+    depends_on:
+      - asterisk
+    environment:
+      - SIP_USER=${SIP_USER_DONO}
+      - SIP_PASS=${SIP_PASS_DONO}
+      - SIP_DOMAIN=asterisk
+      - NOME_PERFIL=Proprietario_Joao_Silva
+    volumes:
+      - ./shared/logs_chamadas:/var/log/usuario-sip
+    networks:
+      rede_convergente:
+        ipv4_address: 172.28.0.50
+
+  # 6. Container Simulador do Alto-Falante IP Externo (Quintal - Ramal 1002)
+  altofalante-sip:
+    build:
+      context: ./usuario-sip
+      dockerfile: Dockerfile
+    container_name: altofalante-sip
+    restart: unless-stopped
+    depends_on:
+      - asterisk
+    environment:
+      - SIP_USER=${SIP_USER_FALANTE}
+      - SIP_PASS=${SIP_PASS_FALANTE}
+      - SIP_DOMAIN=asterisk
+      - NOME_PERFIL=AltoFalante_Externo_Quintal
+    volumes:
+      - ./shared/logs_chamadas:/var/log/usuario-sip
+    networks:
+      rede_convergente:
+        ipv4_address: 172.28.0.60
+
+networks:
+  rede_convergente:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

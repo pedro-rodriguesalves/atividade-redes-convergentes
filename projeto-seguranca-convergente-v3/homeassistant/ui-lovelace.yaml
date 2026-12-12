@@ -1,0 +1,277 @@
+title: Centro de Comando - Seguranca Residencial
+views:
+  # ============================================================================
+  # DASHBOARD 1: CENTRO DE COMANDO E SIMULACAO (COM BANNERS DE ALERTA VISUAIS)
+  # ============================================================================
+  - title: Centro de Comando
+    path: seguranca
+    icon: mdi:shield-home
+    cards:
+      # Banners Condicionais Visuais por Nivel de Ameaca
+      - type: conditional
+        conditions:
+          - entity: input_select.nivel_ameaca
+            state: "Nivel 0 - Normal (Verde)"
+        card:
+          type: markdown
+          content: |
+            ## 🟢 NÍVEL 0 — NORMAL (PERÍMETRO SEGURO)
+            **Status:** Monitoramento ativo sem ameaças | **Prevenção:** Fechaduras trancadas e aviso visual ligado.
+
+      - type: conditional
+        conditions:
+          - entity: input_select.nivel_ameaca
+            state: "Nivel 1 - Atencao (Amarelo)"
+        card:
+          type: markdown
+          content: |
+            ## 🟡 NÍVEL 1 — ATENÇÃO (ATIVIDADE OBSERVADA)
+            **Status:** Pessoa observada na frente do terreno | **Ação:** Gravação NVR preventiva iniciada (sem alarme sonoro).
+
+      - type: conditional
+        conditions:
+          - entity: input_select.nivel_ameaca
+            state: "Nivel 2 - Alerta (Laranja)"
+        card:
+          type: markdown
+          content: |
+            ## 🟠 NÍVEL 2 — ALERTA (TENTATIVA DE INVASÃO PERIMETRAL)
+            **Status:** Intrusão detectada nos fundos | **Dissuasão:** Refletores externos ligados + Aviso TTS no Alto-Falante (Ramal 1002).
+
+      - type: conditional
+        conditions:
+          - entity: input_select.nivel_ameaca
+            state: "Nivel 3 - Ameaca (Vermelho)"
+        card:
+          type: markdown
+          content: |
+            ## 🔴 NÍVEL 3 — AMEAÇA CONFIRMADA (INVASÃO CRÍTICA)
+            **DISSUASÃO MÁXIMA:** Sirene ativa + Alto-Falante (1002) + **Chamada URA em andamento para Proprietário (1001)**!
+
+      # Resumo Rapido dos Sensores Ambientais
+      - type: glance
+        title: Telemetria Ambiental em Tempo Real (MQTT)
+        show_name: true
+        show_state: true
+        entities:
+          - entity: sensor.temperatura_residencia
+            name: Temperatura
+          - entity: sensor.umidade_relativa
+            name: Umidade
+          - entity: sensor.pressao_atmosferica
+            name: Pressao
+
+      # Painel de Simulacao para Apresentacao
+      - type: entities
+        title: Painel de Simulacao de Eventos (Clique para Testar)
+        show_header_toggle: false
+        entities:
+          - type: button
+            name: "Nivel 0: Normalizar Sistema (Verde)"
+            icon: mdi:shield-check
+            tap_action:
+              action: call-service
+              service: script.simular_nivel_0_normal
+          - type: button
+            name: "Filtro IA: Simular Gato / Arvore Frutifera"
+            icon: mdi:cat
+            tap_action:
+              action: call-service
+              service: script.simular_falso_positivo_gato
+          - type: button
+            name: "Nivel 1: Pessoa Parada na Frente (Amarelo)"
+            icon: mdi:eye
+            tap_action:
+              action: call-service
+              service: script.simular_nivel_1_atencao
+          - type: button
+            name: "Nivel 2: Invasao nos Fundos (Laranja - Luz + TTS)"
+            icon: mdi:alert
+            tap_action:
+              action: call-service
+              service: script.simular_nivel_2_alerta
+          - type: button
+            name: "Nivel 3: Invasao Confirmada (Vermelho - Sirene + URA)"
+            icon: mdi:alarm-light
+            tap_action:
+              action: call-service
+              service: script.simular_nivel_3_ameaca
+
+      # Registro da Ultima Ocorrencia e Status VoIP
+      - type: entities
+        title: Registro da Ocorrencia e Status VoIP / URA
+        show_header_toggle: false
+        entities:
+          - entity: input_select.nivel_ameaca
+          - entity: input_text.ultimo_local
+          - entity: input_text.ultimo_horario
+          - entity: input_text.status_chamada_asterisk
+          - entity: input_text.ultima_resposta_ura
+
+      # Interruptores dos Atuadores
+      - type: entities
+        title: Atuadores de Prevencao e Dissuasao
+        show_header_toggle: false
+        entities:
+          - entity: input_boolean.sirene_inteligente
+          - entity: input_boolean.iluminacao_externa
+          - entity: input_boolean.fechaduras_trancadas
+          - entity: input_boolean.aviso_visual_armado
+          - entity: input_boolean.modo_ausente
+          - entity: input_boolean.simulacao_presenca_luzes
+          - entity: input_boolean.gravacao_preventiva
+
+  # ============================================================================
+  # DASHBOARD 2: MONITORAMENTO VISUAL, MEDIDORES (GAUGES) E GRAFICOS
+  # ============================================================================
+  - title: Painel Visual & Clima
+    path: visual-clima
+    icon: mdi:gauge
+    cards:
+      # Medidores Circulares (Gauges) com Faixas de Severidade
+      - type: grid
+        columns: 3
+        square: false
+        cards:
+          - type: gauge
+            entity: sensor.temperatura_residencia
+            name: Temperatura
+            unit: "°C"
+            min: 0
+            max: 60
+            needle: true
+            severity:
+              green: 15
+              yellow: 32
+              red: 42
+
+          - type: gauge
+            entity: sensor.umidade_relativa
+            name: Umidade
+            unit: "%"
+            min: 0
+            max: 100
+            needle: true
+            severity:
+              yellow: 0
+              green: 40
+              red: 85
+
+          - type: gauge
+            entity: sensor.pressao_atmosferica
+            name: Pressao
+            unit: "hPa"
+            min: 980
+            max: 1040
+            needle: true
+            severity:
+              yellow: 980
+              green: 1005
+              red: 1025
+
+      # Controles de Simulacao Climatica
+      - type: entities
+        title: Simulacao de Sensores Ambientais (MQTT)
+        show_header_toggle: false
+        entities:
+          - type: button
+            name: "Clima Normal (26.5 °C | 68% | 1013 hPa)"
+            icon: mdi:weather-sunny
+            tap_action:
+              action: call-service
+              service: script.simular_clima_normal
+          - type: button
+            name: "Simular Pico Termico / Calor Extremo (47.5 °C)"
+            icon: mdi:fire-alert
+            tap_action:
+              action: call-service
+              service: script.simular_onda_calor
+
+      # Grafico Historico em Tempo Real
+      - type: history-graph
+        title: Evolucao Temporal - Temperatura, Umidade e Pressao
+        hours_to_show: 1
+        refresh_interval: 5
+        entities:
+          - entity: sensor.temperatura_residencia
+            name: Temperatura (°C)
+          - entity: sensor.umidade_relativa
+            name: Umidade (%)
+          - entity: sensor.pressao_atmosferica
+            name: Pressao (hPa)
+
+      # Matriz Visual de Atuadores (Glance Cards)
+      - type: glance
+        title: Painel Visual de Dissuasao Ativa
+        columns: 3
+        show_name: true
+        show_state: true
+        entities:
+          - entity: input_boolean.sirene_inteligente
+            name: Sirene
+          - entity: input_boolean.iluminacao_externa
+            name: Refletores
+          - entity: input_boolean.gravacao_preventiva
+            name: Gravacao NVR
+
+      - type: glance
+        title: Painel Visual de Prevencao Residencial
+        columns: 4
+        show_name: true
+        show_state: true
+        entities:
+          - entity: input_boolean.fechaduras_trancadas
+            name: Fechaduras
+          - entity: input_boolean.aviso_visual_armado
+            name: LED Armado
+          - entity: input_boolean.modo_ausente
+            name: Modo Ausente
+          - entity: input_boolean.simulacao_presenca_luzes
+            name: Luz Presenca
+
+      # Quadro Dinamico de Telemetria VoIP / URA
+      - type: markdown
+        title: Telemetria em Tempo Real — Central VoIP Asterisk & URA
+        content: |
+          * **Nível de Ameaça:** `{{ states('input_select.nivel_ameaca') }}`
+          * **Local Detectado:** {{ states('input_text.ultimo_local') }}
+          * **Carimbo de Data/Hora:** {{ states('input_text.ultimo_horario') }}
+          * **Canal SIP / Asterisk:** {{ states('input_text.status_chamada_asterisk') }}
+          * **Intervenção DTMF (Proprietário 1001):** **{{ states('input_text.ultima_resposta_ura') }}**
+
+  # ============================================================================
+  # DASHBOARD 3: MAPA DO TERRENO (360 m2) E HISTORICO DE ACIONAMENTOS
+  # ============================================================================
+  - title: Planta & Zonas (360m²)
+    path: mapa-zonas
+    icon: mdi:floor-plan
+    cards:
+      - type: markdown
+        title: Monitoramento Espacial do Terreno (12 m x 30 m = 360 m²)
+        content: |
+          ### Mapa Logico de Sensores, Barreiras e Atuadores
+
+          | Zona da Propriedade (360 m²) | Caracteristica Fisica | Dispositivos e Estrategia de Resposta |
+          | :--- | :--- | :--- |
+          | **1. Frente do Terreno** | 1 Arvore Central + Portao | Vigia atividade na calcada (**Nivel 1 - Amarelo** -> Grava video sem sirene). |
+          | **2. Recuos Laterais (1,5 m)** | Corredores estreitos | Sensores dupla tecnologia *Pet Immune* (ignoram gatos e galhos). |
+          | **3. Residencia Central** | Portas e janelas monitoradas | Fechaduras inteligentes + Simulacao de presenca + **Nivel 3 (Vermelho)**. |
+          | **4. Fundos Centro & Esquerda** | 2 Arvores Frutiferas + Gatos | IA filtra frutos/gatos (**Nivel 0**). Invasao humana aciona **Nivel 2 (Luz + TTS)**. |
+
+          ---
+          **Estado Atual da Zona:** {{ states('input_text.ultimo_local') }}
+          **Clima Local:** {{ states('sensor.temperatura_residencia') }} °C | {{ states('sensor.umidade_relativa') }}% UR | {{ states('sensor.pressao_atmosferica') }} hPa
+
+      - type: history-graph
+        title: Linha do Tempo dos Acionamentos de Seguranca
+        hours_to_show: 1
+        refresh_interval: 5
+        entities:
+          - entity: input_boolean.sirene_inteligente
+            name: Sirene
+          - entity: input_boolean.iluminacao_externa
+            name: Refletores Externos
+          - entity: input_boolean.gravacao_preventiva
+            name: Gravacao NVR
+          - entity: input_boolean.simulacao_presenca_luzes
+            name: Simulacao Presenca

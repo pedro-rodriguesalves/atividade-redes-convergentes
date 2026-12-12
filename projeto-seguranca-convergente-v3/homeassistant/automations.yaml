@@ -1,0 +1,73 @@
+# ==============================================================================
+# AUTOMACOES DE PREVENCAO E INTEGRACAO BIDIRECIONAL COM A URA (ASTERISK)
+# ==============================================================================
+
+- id: prevencao_simulacao_presenca
+  alias: "Prevencao - Simulacao de Presenca em Modo Ausente"
+  trigger:
+    - platform: time_pattern
+      minutes: "/2"
+  condition:
+    - condition: state
+      entity_id: input_boolean.modo_ausente
+      state: "on"
+    - condition: state
+      entity_id: input_select.nivel_ameaca
+      state: "Nivel 0 - Normal (Verde)"
+  action:
+    - service: input_boolean.toggle
+      target:
+        entity_id: input_boolean.simulacao_presenca_luzes
+    - service: mqtt.publish
+      data:
+        topic: "seguranca/prevencao/presenca"
+        payload: "{{ states('input_boolean.simulacao_presenca_luzes') }}"
+
+- id: resposta_ura_proprietario_dtmf
+  alias: "URA Asterisk - Processar Tecla DTMF do Proprietario"
+  trigger:
+    - platform: mqtt
+      topic: "seguranca/ura/resposta"
+  action:
+    - choose:
+        - conditions:
+            - condition: template
+              value_template: "{{ trigger.payload == '1' }}"
+          sequence:
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.ultima_resposta_ura
+              data:
+                value: "Tecla 1: Proprietario assumiu audio ao vivo no alto-falante"
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.status_chamada_asterisk
+              data:
+                value: "Canal de voz bidirecional ativo com Alto-Falante (1002)"
+
+        - conditions:
+            - condition: template
+              value_template: "{{ trigger.payload == '2' }}"
+          sequence:
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.ultima_resposta_ura
+              data:
+                value: "Tecla 2: Proprietario confirmou invasao - Sirene e Travas Maximas"
+            - service: input_boolean.turn_on
+              target:
+                entity_id:
+                  - input_boolean.sirene_inteligente
+                  - input_boolean.iluminacao_externa
+                  - input_boolean.fechaduras_trancadas
+
+        - conditions:
+            - condition: template
+              value_template: "{{ trigger.payload == '3' }}"
+          sequence:
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.ultima_resposta_ura
+              data:
+                value: "Tecla 3: Proprietario marcou Falso Alarme - Sistema Normalizado"
+            - service: script.simular_nivel_0_normal
